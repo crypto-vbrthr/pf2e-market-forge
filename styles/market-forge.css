@@ -1100,3 +1100,20 @@
 .market-forge-city-source.disconnected {
   color: var(--color-level-error, #c43b3b);
 }
+
+/* Sale category filter and treasure review. */
+.market-forge-sale-toolbar, .market-forge-treasure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block: 0.5rem;
+}
+.market-forge-sale-toolbar select { flex: 1 1 180px; }
+.market-forge-sale-toolbar button, .market-forge-treasure-actions button { width: auto; }
+.market-forge-treasure-review { border: 1px solid var(--color-border-light-primary, #777); border-radius: 6px; padding: 0.8rem; }
+.market-forge-treasure-rows { display: grid; gap: 0.3rem; }
+.market-forge-treasure-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: center; padding: 0.4rem; border-bottom: 1px solid var(--color-border-light-primary, #777); cursor: pointer; }
+.market-forge-treasure-row small { display: block; opacity: 0.8; }
+.market-forge-treasure-row.unavailable { opacity: 0.65; cursor: default; }
+.market-forge-treasure-total { display: flex; justify-content: space-between; gap: 0.5rem; padding-block: 0.7rem; }

@@ -6,6 +6,7 @@ import { SpellPreviewService } from "../catalog/spell-preview-service.js";
 import { MODULE_ID } from "../core/constants.js";
 import { createRuntimeId } from "../core/id.js";
 import { SaleInventoryService } from "../inventory/sale-inventory-service.js";
+import { createTreasureReview, filterSaleEntries, resolveTreasureSelection, saleCartProduct, saleCategoryOptions, treasureSelectionTotal } from "../inventory/bulk-treasure-sale.js";
 import { evaluateAvailability } from "../market/availability-service.js";
 import { resolveMarketMaximumForActor } from "../market/market-level-context.js";
 import { createDefaultMarketProfile } from "../market/profile-defaults.js";
@@ -72,6 +73,9 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
   #productResolver;
   #checkoutTransport;
   #catalogFilters = createCatalogViewState();
+  #saleCategory = "all";
+  #treasureReview = null;
+  #treasureReviewBusy = false;
   #spellView = createSpellViewState();
   #expandedItems = new Set();
   #previews = new Map();
@@ -227,7 +231,10 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
     if (actor && (tabs.sell.active || (tabs.cart.active && activeDirection === "sell"))) {
       saleInventoryEntries = await this.#saleInventoryService.list(actor.uuid);
     }
-    const preparedSaleEntries = saleInventoryEntries.map((entry) => this.#prepareSaleEntry(entry));
+    const saleCategories = saleCategoryOptions(saleInventoryEntries);
+    if (tabs.sell.active && !saleCategories.includes(this.#saleCategory)) this.#saleCategory = "all";
+    const preparedSaleEntries = filterSaleEntries(saleInventoryEntries, this.#saleCategory).map((entry) => this.#prepareSaleEntry(entry));
+    const treasureReview = tabs.sell.active ? this.#treasureReview : null;
 
     const activeCartLines = activeDirection === "sell" ? cartState.sellLines : cartState.buyLines;
     const preparedCartLines = activeCartLines.map((line) => this.#prepareCartLine(line));
@@ -309,8 +316,19 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
         entries: preparedSaleEntries,
         hasEntries: preparedSaleEntries.length > 0,
         count: preparedSaleEntries.length,
-        sellableCount: preparedSaleEntries.filter((entry) => entry.available).length
+        sellableCount: preparedSaleEntries.filter((entry) => entry.available).length,
+        totalCount: saleInventoryEntries.length,
+        categories: saleCategories.map((value) => ({ value, label: this.#itemTypeLabel(value), selected: this.#saleCategory === value })),
+        canReviewTreasures: !this.#checkoutBusy && saleInventoryEntries.some((entry) => entry.itemType === "treasure" && !entry.availability?.reasons?.includes("currency"))
       },
+      treasureReview: treasureReview ? {
+        rows: treasureReview.rows.map(({ entry, quote }) => ({
+          ...entry, available: Boolean(quote), selected: treasureReview.selected.has(entry.uuid),
+          totalLabel: quote ? this.#formatCopper(quote.totalPrice) : null,
+          reasonLabel: (entry.availability?.reasons ?? []).map((reason) => this.#saleReasonLabel(reason)).join(" · ")
+        })),
+        totalLabel: this.#formatCopper(treasureSelectionTotal(treasureReview))
+      } : null,
       cart: {
         direction: activeDirection,
         isBuy: activeDirection === "buy",
@@ -364,6 +382,7 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
     for (const button of this.element.querySelectorAll("[data-market-tab]")) {
       button.addEventListener("click", () => {
         this.#activeTab = normalizeMarketTab(button.dataset.marketTab, this.#activeTab);
+        this.#treasureReview = null;
         if (["buy", "spell-items"].includes(this.#activeTab)) this.#cartService.setActiveDirection("buy");
         if (this.#activeTab === "sell") this.#cartService.setActiveDirection("sell");
         this.#checkoutState = null;
@@ -480,6 +499,42 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
     for (const button of this.element.querySelectorAll("[data-market-add-item]")) {
       button.addEventListener("click", async () => this.#runCartAction(() => this.#addCatalogItem(button.dataset.marketAddItem)));
     }
+
+    this.element.querySelector("[data-sale-category]")?.addEventListener("change", (event) => {
+      this.#saleCategory = event.currentTarget.value;
+      this.render();
+    });
+    this.element.querySelector("[data-treasure-review-open]")?.addEventListener("click", async () => this.#runCartAction(() => this.#openTreasureReview()));
+    this.element.querySelector("[data-treasure-review-cancel]")?.addEventListener("click", async () => {
+      this.#treasureReview = null;
+      await this.render();
+    });
+    for (const input of this.element.querySelectorAll("[data-treasure-select]")) {
+      input.addEventListener("change", () => {
+        const review = this.#treasureReview;
+        if (!review || this.#treasureReviewBusy) return;
+        const uuid = input.dataset.treasureSelect;
+        if (!review.rows.some((row) => row.quote && row.entry.uuid === uuid)) return;
+        if (input.checked) review.selected.add(uuid); else review.selected.delete(uuid);
+        this.#refreshTreasureReviewTotal();
+      });
+    }
+    for (const button of this.element.querySelectorAll("[data-treasure-select-all]")) {
+      button.addEventListener("click", () => {
+        const review = this.#treasureReview;
+        if (!review || this.#treasureReviewBusy) return;
+        review.selected = new Set(button.dataset.treasureSelectAll === "yes" ? review.rows.filter((row) => row.quote).map((row) => row.entry.uuid) : []);
+        for (const input of this.element.querySelectorAll("[data-treasure-select]")) input.checked = review.selected.has(input.dataset.treasureSelect);
+        this.#refreshTreasureReviewTotal();
+      });
+    }
+    this.element.querySelector("[data-treasure-review-confirm]")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const controls = [button, ...this.element.querySelectorAll("[data-treasure-select]:not(:disabled), [data-treasure-select-all]")];
+      for (const control of controls) control.disabled = true;
+      try { await this.#runCartAction(() => this.#confirmTreasureReview()); }
+      finally { for (const control of controls) if (control.isConnected) control.disabled = false; }
+    });
 
     for (const button of this.element.querySelectorAll("[data-market-add-sale]")) {
       button.addEventListener("click", async () => this.#runCartAction(() => this.#addSaleItem(button.dataset.marketAddSale)));
@@ -668,18 +723,52 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
       direction: "sell",
       quantity,
       quote,
-      product: {
-        kind: "item",
-        inventoryItemUuid: entry.uuid,
-        name: entry.name,
-        img: entry.img,
-        level: entry.level,
-        availableQuantity: entry.quantity
-      }
+      product: saleCartProduct(entry)
     });
     this.#cartChanged();
     ui.notifications?.info?.(game.i18n.format("PF2E_MARKET_FORGE.Sell.Added", { quantity, name: entry.name }));
     await this.render();
+  }
+
+  async #openTreasureReview() {
+    if (!this.#actor || this.#checkoutBusy || this.#treasureReviewBusy || this.#treasureReview) return;
+    this.#treasureReviewBusy = true;
+    try {
+      const profile = this.#profile;
+      const entries = await this.#saleInventoryService.list(this.#actor.uuid);
+      if (this.#activeTab !== "sell" || this.#profile.id !== profile.id || this.#checkoutBusy) return;
+      this.#treasureReview = createTreasureReview(entries, this.#priceService, profile);
+      await this.render();
+    } finally { this.#treasureReviewBusy = false; }
+  }
+
+  #refreshTreasureReviewTotal() {
+    const total = this.element.querySelector("[data-treasure-review-total]");
+    if (total && this.#treasureReview) total.textContent = this.#formatCopper(treasureSelectionTotal(this.#treasureReview));
+  }
+
+  async #confirmTreasureReview() {
+    const review = this.#treasureReview;
+    if (!review || !this.#actor || this.#checkoutBusy || this.#treasureReviewBusy) return;
+    this.#treasureReviewBusy = true;
+    try {
+      const entries = await this.#saleInventoryService.list(this.#actor.uuid);
+      if (this.#treasureReview !== review || this.#activeTab !== "sell" || this.#checkoutBusy) return;
+      const profile = this.#profileService.getProfile(this.#profile.id);
+      const selection = profile && resolveTreasureSelection(review, entries, this.#priceService, profile);
+      if (!selection) {
+        this.#treasureReview = null;
+        ui.notifications?.warn?.(game.i18n.localize("PF2E_MARKET_FORGE.Sell.TreasureReviewChanged"));
+        await this.render();
+        return;
+      }
+      this.#cartService.replaceReviewedSales(selection.scope, selection.lines);
+      this.#cartService.setActiveDirection("sell");
+      this.#cartChanged();
+      this.#treasureReview = null;
+      this.#activeTab = "cart";
+      await this.render();
+    } finally { this.#treasureReviewBusy = false; }
   }
 
   async #runCheckoutDryRun() {
@@ -1263,6 +1352,7 @@ export class MarketApplication extends HandlebarsApplicationMixin(ApplicationV2)
     if (hadCart) { this.#cartService.clear("buy"); this.#cartService.clear("sell"); }
 
     this.#profile = profile;
+    this.#treasureReview = null;
     this.#catalogFilters = updateCatalogViewState(this.#catalogFilters, "sourcePack", "all");
     this.#spellView = updateSpellViewState(this.#spellView, "sourcePack", "all");
     this.#spellView = updateSpellViewState(this.#spellView, "selectedSpellUuid", null);

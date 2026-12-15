@@ -1,5 +1,4 @@
-PF2E Market Forge 0.2.2
-Automated test suite: 195/195 passed
-Party stash sale eligibility regressions: passed
-Carried-usage sale eligibility regression: passed
-Resolved-container-vs-stale-container-id regression: passed
+PF2E Market Forge 0.2.5
+Automated test suite: 202/202 passed
+Includes sale category filtering, bulk treasure review, cart replacement, stale review rejection and mocked ApplicationV2 workflow.
+Live Foundry UI verification pending.

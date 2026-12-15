@@ -54,6 +54,23 @@ export class CartService {
     return structuredClone(line);
   }
 
+  /** Replace the reviewed sale lines atomically; keep unrelated sales and all purchases. */
+  replaceReviewedSales(scope, entries) {
+    const reviewed = new Set(scope);
+    const staged = new CartService();
+    const seen = new Set();
+    for (const entry of entries) {
+      const uuid = entry.product.inventoryItemUuid;
+      if (!reviewed.has(uuid) || seen.has(uuid)) throw new RangeError("Invalid reviewed sale selection.");
+      seen.add(uuid);
+      staged.add({ ...entry, direction: "sell" });
+    }
+    this.#state.sellLines = [
+      ...this.#state.sellLines.filter((line) => !reviewed.has(line.product.inventoryItemUuid)),
+      ...staged.getState().sellLines
+    ];
+  }
+
   setQuantity(direction, lineId, quantity) {
     assertDirection(direction);
     assertQuantity(quantity);

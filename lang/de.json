@@ -311,5 +311,15 @@
   "PF2E_MARKET_FORGE.Availability.city-forge-provider-error": "City-Forge-Verfügbarkeit konnte nicht ausgewertet werden",
   "PF2E_MARKET_FORGE.Availability.city-forge-restricted": "In dieser Siedlung nur mit besonderem Zugang verfügbar",
   "PF2E_MARKET_FORGE.Availability.city-forge-not-available": "In dieser Siedlung nicht verfügbar",
-  "PF2E_MARKET_FORGE.Availability.CityForgeLevelTooHigh": "Übersteigt die lokale Verfügbarkeitsstufe {level}"
+  "PF2E_MARKET_FORGE.Availability.CityForgeLevelTooHigh": "Übersteigt die lokale Verfügbarkeitsstufe {level}",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewOpen": "Alle Schätze verkaufen",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewTitle": "Schatzverkauf prüfen",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewHint": "Alle verkäuflichen Schätze dieses Inventars sind vorausgewählt. Wähle ab, was du behalten möchtest. Beim Übernehmen werden die aufgeführten Schatzpositionen im Verkaufskorb ersetzt (abgewählte werden entfernt); andere Positionen bleiben erhalten. Verkauft wird erst beim Verkaufsabschluss. Münzen sind ausgeschlossen.",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectAll": "Alle auswählen",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectNone": "Alle abwählen",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectionTotal": "Erlös der ausgewählten Schätze",
+  "PF2E_MARKET_FORGE.Sell.TreasureCancel": "Abbrechen",
+  "PF2E_MARKET_FORGE.Sell.TreasureConfirm": "Auswahl in Verkaufskorb übernehmen",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewChanged": "Die ausgewählten Schätze, Preise oder der Markt haben sich geändert. Der Warenkorb wurde nicht verändert. Öffne die Schatzübersicht erneut.",
+  "PF2E_MARKET_FORGE.Sell.InventoryEntries": "Inventareinträge angezeigt"
 }

@@ -311,5 +311,15 @@
   "PF2E_MARKET_FORGE.Availability.city-forge-provider-error": "City Forge availability could not be evaluated",
   "PF2E_MARKET_FORGE.Availability.city-forge-restricted": "Available in this settlement only with special access",
   "PF2E_MARKET_FORGE.Availability.city-forge-not-available": "Not available in this settlement",
-  "PF2E_MARKET_FORGE.Availability.CityForgeLevelTooHigh": "Exceeds the local availability level {level}"
+  "PF2E_MARKET_FORGE.Availability.CityForgeLevelTooHigh": "Exceeds the local availability level {level}",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewOpen": "Sell all treasures",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewTitle": "Review treasure sale",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewHint": "All sellable treasures in this inventory are selected initially. Uncheck anything you wish to keep. Applying replaces the listed treasure lines in your sale cart (including removing unchecked ones); other sale lines remain. Nothing is sold until you complete checkout. Coins are excluded.",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectAll": "Select all",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectNone": "Deselect all",
+  "PF2E_MARKET_FORGE.Sell.TreasureSelectionTotal": "Selected treasure proceeds",
+  "PF2E_MARKET_FORGE.Sell.TreasureCancel": "Cancel",
+  "PF2E_MARKET_FORGE.Sell.TreasureConfirm": "Apply selection to sale cart",
+  "PF2E_MARKET_FORGE.Sell.TreasureReviewChanged": "The selected treasures, prices or market have changed. No cart changes were made. Open the treasure review again.",
+  "PF2E_MARKET_FORGE.Sell.InventoryEntries": "inventory entries shown"
 }

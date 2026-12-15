@@ -266,6 +266,39 @@
           <span><i class="fa-solid fa-gem"></i> {{localize "PF2E_MARKET_FORGE.Sell.FullValueRule"}}</span>
         </div>
 
+        {{#if treasureReview}}
+          <section class="market-forge-treasure-review">
+            <h3>{{localize "PF2E_MARKET_FORGE.Sell.TreasureReviewTitle"}}</h3>
+            <p>{{localize "PF2E_MARKET_FORGE.Sell.TreasureReviewHint"}}</p>
+            <div class="market-forge-treasure-actions">
+              <button type="button" data-treasure-select-all="yes">{{localize "PF2E_MARKET_FORGE.Sell.TreasureSelectAll"}}</button>
+              <button type="button" data-treasure-select-all="no">{{localize "PF2E_MARKET_FORGE.Sell.TreasureSelectNone"}}</button>
+            </div>
+            <div class="market-forge-treasure-rows">
+              {{#each treasureReview.rows}}
+                <label class="market-forge-treasure-row {{#unless available}}unavailable{{/unless}}">
+                  <input type="checkbox" data-treasure-select="{{uuid}}" {{#if selected}}checked{{/if}} {{#unless available}}disabled{{/unless}} />
+                  <img src="{{img}}" alt="" class="market-forge-item-image" />
+                  <span><strong>{{name}}</strong><small>{{localize "PF2E_MARKET_FORGE.Quantity"}}: {{quantity}}{{#unless available}} · {{reasonLabel}}{{/unless}}</small></span>
+                  <strong>{{#if available}}{{totalLabel}}{{else}}—{{/if}}</strong>
+                </label>
+              {{/each}}
+            </div>
+            <div class="market-forge-treasure-total"><span>{{localize "PF2E_MARKET_FORGE.Sell.TreasureSelectionTotal"}}</span><strong data-treasure-review-total>{{treasureReview.totalLabel}}</strong></div>
+            <div class="market-forge-treasure-actions">
+              <button type="button" data-treasure-review-cancel>{{localize "PF2E_MARKET_FORGE.Sell.TreasureCancel"}}</button>
+              <button type="button" data-treasure-review-confirm><i class="fa-solid fa-cart-plus"></i>{{localize "PF2E_MARKET_FORGE.Sell.TreasureConfirm"}}</button>
+            </div>
+          </section>
+        {{else}}
+          <div class="market-forge-sale-toolbar">
+            <select data-sale-category aria-label="{{localize "PF2E_MARKET_FORGE.Buy.Category"}}">
+              <option value="all">{{localize "PF2E_MARKET_FORGE.Buy.AllCategories"}}</option>
+              {{#each saleInventory.categories}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+            <button type="button" data-treasure-review-open {{#unless saleInventory.canReviewTreasures}}disabled{{/unless}}><i class="fa-solid fa-gem"></i>{{localize "PF2E_MARKET_FORGE.Sell.TreasureReviewOpen"}}</button>
+          </div>
+          <div class="market-forge-catalog-summary">{{saleInventory.count}} / {{saleInventory.totalCount}} {{localize "PF2E_MARKET_FORGE.Sell.InventoryEntries"}}</div>
         {{#if saleInventory.hasEntries}}
           <div class="market-forge-catalog-list market-forge-sale-list">
             {{#each saleInventory.entries}}
@@ -316,6 +349,7 @@
           </div>
         {{else}}
           <div class="market-forge-empty-state compact"><i class="fa-solid fa-tags"></i><h3>{{localize "PF2E_MARKET_FORGE.Sell.EmptyTitle"}}</h3><p>{{localize "PF2E_MARKET_FORGE.Sell.EmptyText"}}</p></div>
+        {{/if}}
         {{/if}}
       </section>
     {{/if}}

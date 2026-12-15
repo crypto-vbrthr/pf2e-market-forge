@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.5
+
+### Added
+- Independent category filtering for the sale inventory.
+- Bulk treasure sale review with checkboxes, stack quantities, blocked reasons, and live proceeds; apply to the existing sale cart without duplicating reviewed treasure lines.
+- Revalidate selected treasures before changing the cart; normal GM checkout remains mandatory.
+
+### Fixed
+- Synchronize package, runtime and manifest versions (the supplied manifest was 0.2.4 while other metadata was 0.2.2).
+
 ## 0.2.2
 
 ### Fixed

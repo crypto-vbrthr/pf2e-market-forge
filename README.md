@@ -1,4 +1,4 @@
-# PF2E Market Forge 0.2.2
+# PF2E Market Forge 0.2.5
 
 PF2E Market Forge is a rules-aware marketplace for Foundry VTT with GM-authoritative serialized transactions, persistent market profiles, live PF2e catalog sources, scroll/wand generation, hardened pricing, receipts, and diagnostics.
 
@@ -24,6 +24,13 @@ Suggestions and feature requests are equally welcome. Even small ideas can lead 
 
 **Open an issue here:** https://github.com/crypto-vbrthr/pf2e-market-forge/issues
 
+
+## 0.2.5: Sale Filters and Bulk Treasure Review
+
+- Filter sale inventory by PF2e item category, independently of the buying catalog.
+- Review all treasures in the current inventory, regardless of filter. Sellable stacks are preselected; currency is excluded and blocked treasures show their restriction.
+- Select or deselect individual treasure stacks and preview total proceeds. Apply the selection to the normal sale cart, then complete the GM-authoritative checkout. Reviewed treasure lines are replaced, not added twice; unchecked reviewed lines are removed, while unrelated lines remain.
+- If a selected treasure's quantity, availability or price changes before applying the selection, reopen the review. No inventory or currency writes occur during review.
 
 ## 0.2.2: Party Stash Sale Eligibility Hotfix
 

@@ -137,3 +137,44 @@ describe("ApplicationV2 shell", () => {
     app._onClose?.({});
   });
 });
+
+it("filters the sale tab but reviews all treasures, supports deselection and routes to the normal sale cart", async () => {
+  const { MarketApplication } = await import("../scripts/applications/market-application.js");
+  const { createDefaultMarketProfile } = await import("../scripts/market/profile-defaults.js");
+  const { CartService } = await import("../scripts/cart/cart-service.js");
+  const profile = createDefaultMarketProfile();
+  const profileService = { getProfiles: () => [profile], getProfile: () => profile, getDefaultProfileId: () => profile.id };
+  const make = (uuid, itemType) => ({ uuid, actorUuid: "Actor.bulk", itemType, name: uuid, img: "item.png", level: 0, rarity: "common", quantity: 2, baseUnitPrice: 100, treasureCategory: itemType === "treasure" ? "gem" : null, availability: { available: true, reasons: [] } });
+  const entries = [make("gem", "treasure"), make("art", "treasure"), make("sword", "weapon")];
+  const cart = new CartService();
+  let checkoutCalls = 0;
+  const app = new MarketApplication({ actor: { uuid: "Actor.bulk", type: "party", name: "Party", inventory: { contents: [], currency: { gp: 0 } } }, launchOptions: { initialMode: "sell" }, profile, profileService, cartService: cart,
+    saleInventoryService: { list: async () => entries }, checkoutTransport: { checkout: async () => { checkoutCalls++; } } });
+  const control = (dataset = {}) => ({ dataset, isConnected: true, events: {}, addEventListener(name, fn) { this.events[name] = fn; } });
+  const category = control(), open = control(), confirm = control(), cancel = control(), gem = control({ treasureSelect: "gem" }), art = control({ treasureSelect: "art" }), total = control();
+  const singles = { "[data-sale-category]": category, "[data-treasure-review-open]": open, "[data-treasure-review-confirm]": confirm, "[data-treasure-review-cancel]": cancel, "[data-treasure-review-total]": total };
+  app.element = { querySelector: (selector) => singles[selector] ?? null, querySelectorAll: (selector) => selector === "[data-treasure-select]" ? [gem, art] : [] };
+  await app._onRender({}, {});
+  category.value = "weapon";
+  await category.events.change({ currentTarget: category });
+  let context = await app._prepareContext({});
+  assert.deepEqual(context.saleInventory.entries.map(e => e.uuid), ["sword"]);
+  assert.equal(context.saleInventory.canReviewTreasures, true);
+  await open.events.click();
+  context = await app._prepareContext({});
+  assert.deepEqual(context.treasureReview.rows.map(e => [e.uuid, e.selected]), [["gem", true], ["art", true]]);
+  assert.equal(cart.getState().sellLines.length, 0);
+  art.checked = false;
+  art.events.change();
+  assert.match(total.textContent, /^2 /);
+  await cancel.events.click();
+  assert.equal(cart.getState().sellLines.length, 0);
+  await open.events.click();
+  art.events.change();
+  await confirm.events.click({ currentTarget: confirm });
+  context = await app._prepareContext({});
+  assert.equal(context.cartTab.active, true);
+  assert.deepEqual(cart.getState().sellLines.map(l => [l.product.inventoryItemUuid, l.quantity]), [["gem", 2]]);
+  assert.equal(checkoutCalls, 0);
+  app._onClose({});
+});
